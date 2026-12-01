@@ -41,20 +41,24 @@ class ByteTrackBackend(Protocol):
 
 
 class ByteTrackPlayerTracker:
-    """Assign stable IDs to *observed* player detections with ByteTrack."""
+    """Assign stable IDs to observed detections of one configured object type."""
 
     def __init__(
         self,
         *,
         settings: ByteTrackSettings | None = None,
         backend_factory: Callable[[ByteTrackSettings], ByteTrackBackend] | None = None,
+        object_type: ObjectType = ObjectType.PLAYER,
     ) -> None:
+        if object_type not in (ObjectType.PLAYER, ObjectType.REFEREE):
+            raise ValueError("ByteTrack object_type must be player or referee")
         self._settings = settings or ByteTrackSettings()
         self._backend_factory = backend_factory or _create_ultralytics_backend
         self._backend: ByteTrackBackend | None = None
+        self._object_type = object_type
 
     def update(self, detections: Sequence[Detection]) -> tuple[TrackedObject, ...]:
-        players = tuple(item for item in detections if item.object_type is ObjectType.PLAYER)
+        players = tuple(item for item in detections if item.object_type is self._object_type)
         if self._backend is None:
             try:
                 self._backend = self._backend_factory(self._settings)
@@ -78,7 +82,7 @@ class ByteTrackPlayerTracker:
             tracked.append(
                 TrackedObject(
                     track_id=track_id,
-                    object_type=ObjectType.PLAYER,
+                    object_type=self._object_type,
                     xyxy=observed.xyxy,
                     confidence=observed.confidence,
                     timestamp_s=observed.timestamp_s,

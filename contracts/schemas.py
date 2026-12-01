@@ -27,6 +27,12 @@ class EventStatus(str, Enum):
     INDETERMINATE = "indeterminate"
 
 
+class CalibrationStatus(str, Enum):
+    UNVALIDATED = "unvalidated"
+    VALIDATED = "validated"
+    INVALID = "invalid"
+
+
 @dataclass(frozen=True)
 class FramePacket:
     frame_index: int
@@ -64,8 +70,12 @@ class BallState:
 
 @dataclass(frozen=True)
 class CalibrationState:
-    validated: bool = False
+    status: CalibrationStatus = CalibrationStatus.UNVALIDATED
     reprojection_error: Optional[float] = None
+
+    @property
+    def validated(self) -> bool:
+        return self.status is CalibrationStatus.VALIDATED
 
 
 @dataclass(frozen=True)

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FootballVision · Annotation</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header>
+    <div><span class="eyebrow">FOOTBALLVISION</span><h1>Annotation terrain</h1></div>
+    <div class="progress"><strong id="progressText">0 / 0</strong><span>images annotées</span></div>
+  </header>
+  <main>
+    <section class="workspace">
+      <div class="toolbar">
+        <button id="previousButton" type="button">Précédente</button>
+        <div class="frame-meta"><strong id="frameTitle">Chargement…</strong><span id="frameTime"></span></div>
+        <button id="nextButton" type="button">Suivante</button>
+      </div>
+      <div class="canvas-shell"><canvas id="canvas" aria-label="Image à annoter"></canvas></div>
+      <p class="hint">Glissez sur l’image pour créer une boîte. Cliquez une boîte pour la modifier. Raccourcis : P/N, Suppr, Ctrl+S.</p>
+    </section>
+    <aside>
+      <div class="save-row"><button class="primary" id="saveButton" type="button">Sauvegarder</button><span id="saveStatus">Non modifié</span></div>
+      <div class="suggestion-actions"><button id="acceptSuggestionsButton" type="button">Accepter les suggestions visibles</button><label class="check"><input id="showSuggestionsInput" type="checkbox" checked>Afficher les suggestions</label><small id="suggestionStatus"></small></div>
+      <h2>Objet sélectionné</h2>
+      <fieldset id="editor" disabled>
+        <label>Classe<select id="classSelect"><option value="player">Joueur</option><option value="referee">Arbitre</option><option value="ball">Ballon</option></select></label>
+        <label>Équipe<select id="teamSelect"><option value="unknown">Inconnue</option><option value="A">A</option><option value="B">B</option></select></label>
+        <label>ID de trajectoire<input id="trackInput" type="number" min="0" placeholder="Optionnel"></label>
+        <label class="check"><input id="ignoreInput" type="checkbox">Objet ambigu / ignorer</label>
+        <button class="danger" id="deleteButton" type="button">Supprimer la boîte</button>
+      </fieldset>
+      <h2>Annotations de l’image</h2>
+      <div id="annotationList" class="annotation-list"></div>
+      <div class="legend"><span class="player">Joueur</span><span class="referee">Arbitre</span><span class="ball">Ballon</span></div>
+    </aside>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
