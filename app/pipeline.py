@@ -33,7 +33,7 @@ from events.discipline import detect_contact_candidates
 from events.goal_line import detect_goal_line_candidates
 from events.offside import detect_offside_candidates
 
-from .dashboard import PipelineMetrics, build_snapshot, render_text
+from .dashboard import PipelineMetrics, build_snapshot, render_html, render_text
 from .exports import AnnotatedVideoWriter, export_observations_csv
 
 
@@ -106,6 +106,7 @@ class PipelineRun:
     pitch_boundary: str | None
     event_log: str
     event_candidate_count: int
+    dashboard_html: str
 
 
 def run_pipeline(config: PipelineConfig) -> PipelineRun:
@@ -290,6 +291,18 @@ def run_pipeline(config: PipelineConfig) -> PipelineRun:
             render_text(build_snapshot([state for _, state in states], metrics)) + "\n",
             encoding="utf-8",
         )
+    dashboard_html_path = config.output_dir / "dashboard.html"
+    dashboard_html_path.write_text(
+        render_html(
+            state_values,
+            metrics,
+            source_video=config.source.name,
+            annotated_video=annotated_path.name,
+            calibration=calibration.state,
+            events=event_candidates,
+        ),
+        encoding="utf-8",
+    )
     model_classes = _model_classes(detector)
     run = PipelineRun(
         source=str(config.source),
@@ -319,6 +332,7 @@ def run_pipeline(config: PipelineConfig) -> PipelineRun:
         ),
         event_log=str(event_log_path),
         event_candidate_count=len(event_candidates),
+        dashboard_html=str(dashboard_html_path),
     )
     (config.output_dir / "run.json").write_text(
         json.dumps(asdict(run), indent=2) + "\n", encoding="utf-8"

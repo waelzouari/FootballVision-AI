@@ -1,4 +1,4 @@
-from app.dashboard import PipelineMetrics, build_snapshot, render_text
+from app.dashboard import PipelineMetrics, build_snapshot, render_html, render_text
 from contracts.schemas import (
     BallState,
     BallVisibility,
@@ -48,3 +48,25 @@ def test_metrics_render_measured_fps_and_latency():
     rendered = render_text(snapshot)
     assert "FPS: 15.00" in rendered
     assert "Latency mean: 20.00 ms" in rendered
+
+
+def test_html_dashboard_escapes_source_and_reports_unvalidated_state():
+    metrics = PipelineMetrics(frames_processed=1, elapsed_s=0.5, latencies_ms=(20.0,))
+    state = GameState(
+        timestamp_s=0.0,
+        objects=(_object(1, ObjectType.PLAYER, Team.A),),
+        ball=BallState(BallVisibility.LOST),
+    )
+
+    rendered = render_html(
+        (state,),
+        metrics,
+        source_video="clip<script>.mp4",
+        annotated_video="annotated.mp4",
+        calibration=state.calibration,
+    )
+
+    assert "clip&lt;script&gt;.mp4" in rendered
+    assert '<video controls preload="metadata" src="annotated.mp4">' in rendered
+    assert "unvalidated" in rendered
+    assert "Accuracy is unmeasured" in rendered

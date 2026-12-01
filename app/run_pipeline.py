@@ -86,6 +86,7 @@ def main() -> None:
     if run.pitch_boundary:
         print(f"pitch_boundary={run.pitch_boundary}")
     print(f"event_log={run.event_log} candidates={run.event_candidate_count}")
+    print(f"dashboard_html={run.dashboard_html}")
 
 
 if __name__ == "__main__":

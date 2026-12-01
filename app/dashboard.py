@@ -8,11 +8,19 @@ not observed one.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from html import escape
 from math import ceil
 from statistics import fmean
 from typing import Sequence
 
-from contracts.schemas import BallVisibility, GameState, ObjectType, Team
+from contracts.schemas import (
+    BallVisibility,
+    CalibrationState,
+    EventCandidate,
+    GameState,
+    ObjectType,
+    Team,
+)
 
 
 @dataclass(frozen=True)
@@ -115,3 +123,74 @@ def render_text(snapshot: DashboardSnapshot) -> str:
             f"Latency mean: {latency}",
         )
     )
+
+
+def render_html(
+    states: Sequence[GameState],
+    metrics: PipelineMetrics,
+    *,
+    source_video: str,
+    annotated_video: str,
+    calibration: CalibrationState,
+    events: Sequence[EventCandidate] = (),
+) -> str:
+    """Render a self-contained results page referencing the local MP4."""
+    observations = [item for state in states for item in state.objects]
+    players = [item for item in observations if item.object_type is ObjectType.PLAYER]
+    referees = [item for item in observations if item.object_type is ObjectType.REFEREE]
+    player_ids = {item.track_id for item in players}
+    visible_ball_frames = sum(
+        state.ball.visibility is BallVisibility.VISIBLE for state in states
+    )
+    fps = "unmeasured" if metrics.fps is None else f"{metrics.fps:.2f}"
+    latency = (
+        "unmeasured"
+        if metrics.mean_latency_ms is None
+        else f"{metrics.mean_latency_ms:.1f} ms"
+    )
+    calibration_label = (
+        f"validated ({calibration.reprojection_error_m:.3f} m RMS)"
+        if calibration.validated and calibration.reprojection_error_m is not None
+        else calibration.status.value
+    )
+    event_rows = "".join(
+        "<tr>"
+        f"<td>{escape(event.event_type)}</td>"
+        f"<td>{event.timestamp_s:.2f}s</td>"
+        f"<td>{escape(event.status.value)}</td>"
+        f"<td>{event.confidence:.2f}</td>"
+        "</tr>"
+        for event in events
+    ) or '<tr><td colspan="4">No event candidates emitted.</td></tr>'
+    limitations = (
+        "Metric positions and direction-dependent events are disabled until calibration is validated."
+        if not calibration.validated
+        else "Events remain candidates and are not official referee decisions."
+    )
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FootballVision — {escape(source_video)}</title>
+<style>
+:root{{color-scheme:dark;font-family:Inter,Segoe UI,sans-serif;background:#07120d;color:#edf7f0}}
+body{{max-width:1200px;margin:auto;padding:28px}}h1{{margin-bottom:4px}}.muted{{color:#9bb3a4}}
+.grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:24px 0}}
+.card{{background:#10241a;border:1px solid #28543a;border-radius:12px;padding:16px}}.value{{font-size:1.6rem;font-weight:700}}
+video{{width:100%;border-radius:12px;background:#000}}table{{width:100%;border-collapse:collapse;margin-top:12px}}
+th,td{{text-align:left;padding:10px;border-bottom:1px solid #28543a}}.warning{{background:#33280e;border-left:4px solid #f1c75b;padding:14px;margin-top:20px}}
+</style></head><body>
+<h1>FootballVision analysis</h1><div class="muted">Source: {escape(source_video)}</div>
+<div class="grid">
+<div class="card"><div class="muted">Frames</div><div class="value">{metrics.frames_processed}</div></div>
+<div class="card"><div class="muted">Processing FPS</div><div class="value">{fps}</div></div>
+<div class="card"><div class="muted">Mean latency</div><div class="value">{latency}</div></div>
+<div class="card"><div class="muted">Player observations</div><div class="value">{len(players)}</div></div>
+<div class="card"><div class="muted">Unique player IDs</div><div class="value">{len(player_ids)}</div></div>
+<div class="card"><div class="muted">Referee observations</div><div class="value">{len(referees)}</div></div>
+<div class="card"><div class="muted">Ball-visible frames</div><div class="value">{visible_ball_frames}</div></div>
+<div class="card"><div class="muted">Calibration</div><div class="value">{escape(calibration_label)}</div></div>
+</div>
+<video controls preload="metadata" src="{escape(annotated_video)}"></video>
+<h2>Event candidates</h2><table><thead><tr><th>Type</th><th>Time</th><th>Status</th><th>Confidence</th></tr></thead><tbody>{event_rows}</tbody></table>
+<div class="warning"><strong>Limitations:</strong> {escape(limitations)} Accuracy is unmeasured without frozen manual labels.</div>
+</body></html>"""
