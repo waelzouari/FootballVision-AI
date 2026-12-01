@@ -26,3 +26,13 @@ def test_classifier_marks_near_equal_match_as_ambiguous():
     assert classifier.calibrate([(0, 0, 0), (20, 0, 0)])
 
     assert classifier.classify((10, 0, 0)) is Team.UNKNOWN
+
+
+def test_classifier_can_reject_dark_jersey_candidates():
+    classifier = JerseyTeamClassifier(
+        min_brightness=50,
+        max_distance=100,
+        ambiguity_margin=2,
+    )
+    assert classifier.calibrate([(200, 20, 20), (20, 20, 200)])
+    assert classifier.classify((15, 15, 15)) is Team.UNKNOWN

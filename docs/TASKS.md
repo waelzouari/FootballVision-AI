@@ -11,13 +11,14 @@
 - [x] P0-008 Integrate real P0 pipeline and validate on licensed sample clips (orchestrator; outputs intentionally ignored by Git).
 
 ## P1
-- [ ] P1-001 Pitch line/keypoint detection, validated homography and 2D view (teams_field).
-- [ ] P1-002 Corner and goal candidates using geometry + temporal evidence (game_intelligence).
-- [ ] P1-003 Pass/high-pass/cross candidate spotting (game_intelligence).
+- [x] P1-001 Validated manual pitch calibration, pipeline projection and latest-state 2D pitch PNG (orchestrator; automatic line/keypoint detection deferred explicitly).
+- [x] P1-001A Conservative automatic pitch line/intersection candidates (orchestrator; image-space calibration assistance only, accuracy unmeasured without licensed labels).
+- [x] P1-002 Corner and goal candidates using validated geometry + observed temporal crossing (orchestrator; corner last touch remains indeterminate).
+- [x] P1-003 Pass/high-pass/cross candidates from possession transitions (orchestrator; explicit direction for crosses, height indeterminate).
 
 ## P2
-- [ ] P2-001 Offside prototype with indeterminate option (game_intelligence).
-- [ ] P2-002 Foul/card candidate spotting with uncertainty (game_intelligence).
+- [x] P2-001 Offside-position prototype (orchestrator; always indeterminate, explicit attack direction required).
+- [x] P2-002 Foul/contact and external-card-signal prototypes (orchestrator; always indeterminate, no referee verdict).
 
 ## Acceptance
 Each task needs focused tests, paths changed, honest status, reproducible run instructions and no undocumented contract breakage. Do not begin P1 until a usable P0 demo exists.

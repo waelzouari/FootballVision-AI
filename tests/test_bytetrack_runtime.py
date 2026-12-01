@@ -33,10 +33,13 @@ def test_uses_only_current_detection_geometry_and_filters_non_players():
     tracked = tracker.update((_player(), referee))
 
     assert len(backend.received) == 1
-    assert tracked[0].track_id == 7
+    assert tracked[0].track_id == 1
     assert tracked[0].xyxy == (10.0, 10.0, 30.0, 60.0)
     assert tracked[0].confidence == 0.9
     assert captured_settings[0].match_thresh == 0.85
+
+    repeated = tracker.update((_player(timestamp=1.04),))
+    assert repeated[0].track_id == 1
 
 
 def test_missing_runtime_raises_actionable_error():

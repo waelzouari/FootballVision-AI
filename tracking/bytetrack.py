@@ -52,6 +52,7 @@ class ByteTrackPlayerTracker:
         self._settings = settings or ByteTrackSettings()
         self._backend_factory = backend_factory or _create_ultralytics_backend
         self._backend: ByteTrackBackend | None = None
+        self._display_ids: dict[int, int] = {}
 
     def update(self, detections: Sequence[Detection]) -> tuple[TrackedObject, ...]:
         players = tuple(item for item in detections if item.object_type is ObjectType.PLAYER)
@@ -69,12 +70,15 @@ class ByteTrackPlayerTracker:
         for row in rows:
             if len(row) < 8:
                 raise ValueError("ByteTrack backend returned a malformed tracking row")
-            track_id = int(row[4])
+            raw_track_id = int(row[4])
             input_index = int(row[7])
-            if track_id <= 0 or input_index < 0 or input_index >= len(players) or input_index in seen_indices:
+            if raw_track_id <= 0 or input_index < 0 or input_index >= len(players) or input_index in seen_indices:
                 continue
             seen_indices.add(input_index)
             observed = players[input_index]
+            track_id = self._display_ids.setdefault(
+                raw_track_id, len(self._display_ids) + 1
+            )
             tracked.append(
                 TrackedObject(
                     track_id=track_id,

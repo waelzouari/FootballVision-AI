@@ -91,12 +91,16 @@ class YoloDetector:
         *,
         predictor: YoloPredictor | None = None,
         confidence_threshold: float = 0.25,
+        class_confidence_thresholds: Mapping[ObjectType, float] | None = None,
         class_mapping: Mapping[str, ObjectType] | None = None,
         image_size: int = 640,
         device: str | None = None,
     ) -> None:
         if not 0.0 <= confidence_threshold <= 1.0:
             raise ValueError("confidence_threshold must be in [0, 1]")
+        thresholds = dict(class_confidence_thresholds or {})
+        if any(not 0 <= value <= 1 for value in thresholds.values()):
+            raise ValueError("class confidence thresholds must be in [0, 1]")
         if predictor is None and model_path is None:
             raise ValueError("provide a predictor or a local model_path")
         if image_size < 32:
@@ -114,6 +118,10 @@ class YoloDetector:
         self._model_path = Path(model_path) if model_path is not None else None
         self._predictor = predictor
         self._confidence_threshold = confidence_threshold
+        self._class_confidence_thresholds = thresholds
+        self._runtime_confidence_threshold = min(
+            (confidence_threshold, *thresholds.values())
+        )
         self._class_mapping = mapping
         self._image_size = image_size
         self._device = device
@@ -129,7 +137,10 @@ class YoloDetector:
             object_type = self._class_mapping.get(prediction.class_name.casefold())
             if object_type is None or not self._is_valid_prediction(prediction):
                 continue
-            if prediction.confidence < self._confidence_threshold:
+            threshold = self._class_confidence_thresholds.get(
+                object_type, self._confidence_threshold
+            )
+            if prediction.confidence < threshold:
                 continue
             detections.append(
                 Detection(
@@ -150,7 +161,7 @@ class YoloDetector:
                 )
             self._predictor = _UltralyticsPredictor(
                 self._model_path,
-                confidence_threshold=self._confidence_threshold,
+                confidence_threshold=self._runtime_confidence_threshold,
                 image_size=self._image_size,
                 device=self._device,
             )

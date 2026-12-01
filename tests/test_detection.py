@@ -61,3 +61,18 @@ def test_missing_local_model_does_not_trigger_download():
         pass
     else:
         raise AssertionError("missing local weights must fail before loading YOLO")
+
+
+def test_ball_can_use_lower_threshold_without_admitting_low_person():
+    detector = YoloDetector(
+        predictor=FakePredictor([
+            RawPrediction("person", 0.08, (1, 1, 10, 20)),
+            RawPrediction("sports ball", 0.08, (20, 20, 24, 24)),
+        ]),
+        confidence_threshold=0.15,
+        class_confidence_thresholds={ObjectType.BALL: 0.05},
+    )
+
+    detections = detector.detect(frame=None, timestamp_s=0.0)
+
+    assert [item.object_type for item in detections] == [ObjectType.BALL]

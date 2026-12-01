@@ -7,6 +7,7 @@ class ObjectType(str, Enum):
     PLAYER = "player"
     BALL = "ball"
     REFEREE = "referee"
+    COACH = "coach"
     OTHER = "other"
 
 
@@ -25,6 +26,12 @@ class BallVisibility(str, Enum):
 class EventStatus(str, Enum):
     PROBABLE = "probable"
     INDETERMINATE = "indeterminate"
+
+
+class CalibrationStatus(str, Enum):
+    UNVALIDATED = "unvalidated"
+    VALIDATED = "validated"
+    INVALID = "invalid"
 
 
 @dataclass(frozen=True)
@@ -53,6 +60,7 @@ class TrackedObject:
     team: Team = Team.UNKNOWN
     pixel_position: Optional[tuple[float, float]] = None
     pitch_position_m: Optional[tuple[float, float]] = None
+    kit_color_rgb: Optional[tuple[int, int, int]] = None
 
 
 @dataclass(frozen=True)
@@ -64,8 +72,13 @@ class BallState:
 
 @dataclass(frozen=True)
 class CalibrationState:
-    validated: bool = False
-    reprojection_error: Optional[float] = None
+    status: CalibrationStatus = CalibrationStatus.UNVALIDATED
+    reprojection_error_m: Optional[float] = None
+    reason: Optional[str] = None
+
+    @property
+    def validated(self) -> bool:
+        return self.status is CalibrationStatus.VALIDATED
 
 
 @dataclass(frozen=True)

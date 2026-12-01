@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import hypot
 
 from contracts.schemas import BallState, BallVisibility, Detection, ObjectType, TrackedObject
 
@@ -76,23 +77,57 @@ class PlayerTracker:
 class BallTracker:
     """Maintain explicit visibility without predicting an unobserved ball."""
 
-    def __init__(self, *, uncertain_after_s: float = 0.75) -> None:
-        if uncertain_after_s < 0:
+    def __init__(
+        self,
+        *,
+        uncertain_after_s: float = 0.75,
+        maximum_speed_px_s: float = 2000.0,
+        association_slack_px: float = 30.0,
+    ) -> None:
+        if uncertain_after_s < 0 or maximum_speed_px_s <= 0 or association_slack_px < 0:
             raise ValueError("uncertain_after_s must be non-negative")
         self._uncertain_after_s = uncertain_after_s
+        self._maximum_speed_px_s = maximum_speed_px_s
+        self._association_slack_px = association_slack_px
         self._last_seen_s: float | None = None
+        self._last_position: tuple[float, float] | None = None
 
     def update(self, detections: tuple[Detection, ...] | list[Detection], timestamp_s: float) -> BallState:
+        state, _ = self.update_observation(detections, timestamp_s)
+        return state
+
+    def update_observation(
+        self,
+        detections: tuple[Detection, ...] | list[Detection],
+        timestamp_s: float,
+    ) -> tuple[BallState, Detection | None]:
         observed = [item for item in detections if item.object_type is ObjectType.BALL]
+        if (
+            observed
+            and self._last_position is not None
+            and self._last_seen_s is not None
+            and timestamp_s - self._last_seen_s <= self._uncertain_after_s
+        ):
+            elapsed = max(0.0, timestamp_s - self._last_seen_s)
+            maximum_distance = self._association_slack_px + self._maximum_speed_px_s * elapsed
+            observed = [
+                item for item in observed
+                if hypot(
+                    (item.xyxy[0] + item.xyxy[2]) / 2 - self._last_position[0],
+                    (item.xyxy[1] + item.xyxy[3]) / 2 - self._last_position[1],
+                )
+                <= maximum_distance
+            ]
         if observed:
             best = max(observed, key=lambda item: item.confidence)
             self._last_seen_s = best.timestamp_s
             x1, y1, x2, y2 = best.xyxy
+            self._last_position = ((x1 + x2) / 2, (y1 + y2) / 2)
             return BallState(
                 visibility=BallVisibility.VISIBLE,
-                observed_position=((x1 + x2) / 2, (y1 + y2) / 2),
+                observed_position=self._last_position,
                 last_seen_s=self._last_seen_s,
-            )
+            ), best
         if self._last_seen_s is None or timestamp_s - self._last_seen_s > self._uncertain_after_s:
-            return BallState(visibility=BallVisibility.LOST, last_seen_s=self._last_seen_s)
-        return BallState(visibility=BallVisibility.UNCERTAIN, last_seen_s=self._last_seen_s)
+            return BallState(visibility=BallVisibility.LOST, last_seen_s=self._last_seen_s), None
+        return BallState(visibility=BallVisibility.UNCERTAIN, last_seen_s=self._last_seen_s), None
