@@ -300,6 +300,9 @@ def run_pipeline(config: PipelineConfig) -> PipelineRun:
             annotated_video=annotated_path.name,
             calibration=calibration.state,
             events=event_candidates,
+            observations_csv=csv_path.name,
+            event_log=event_log_path.name,
+            run_summary="run.json",
         ),
         encoding="utf-8",
     )

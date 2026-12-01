@@ -70,3 +70,6 @@ def test_html_dashboard_escapes_source_and_reports_unvalidated_state():
     assert '<video controls preload="metadata" src="annotated.mp4">' in rendered
     assert "unvalidated" in rendered
     assert "Accuracy is unmeasured" in rendered
+    assert 'data-panel="events"' in rendered
+    assert "Ball visibility" in rendered
+    assert 'href="observations.csv"' in rendered
