@@ -15,7 +15,7 @@ runtime = ["opencv-python>=4.10,<5", "ultralytics>=8.3,<9"]
 dev = ["pytest>=8,<9"]
 
 [tool.setuptools.packages.find]
-include = ["app*", "contracts*", "detection*", "ingestion*", "teams*", "tracking*"]
+include = ["app*", "contracts*", "detection*", "evaluation*", "events*", "field*", "ingestion*", "teams*", "tracking*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

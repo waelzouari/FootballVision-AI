@@ -104,7 +104,10 @@ class YoloDetector:
 
         mapping = {
             "person": ObjectType.PLAYER,
+            "player": ObjectType.PLAYER,
+            "goalkeeper": ObjectType.PLAYER,
             "sports ball": ObjectType.BALL,
+            "ball": ObjectType.BALL,
             "referee": ObjectType.REFEREE,
             "official": ObjectType.REFEREE,
         }

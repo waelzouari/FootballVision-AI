@@ -12,7 +12,7 @@ from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Any
 
-from contracts.schemas import GameState, ObjectType, Team, TrackedObject
+from contracts.schemas import CalibrationState, GameState, ObjectType, Team, TrackedObject
 
 
 CSV_FIELDS = (
@@ -27,6 +27,12 @@ CSV_FIELDS = (
     "bbox_y1",
     "bbox_x2",
     "bbox_y2",
+    "pixel_x",
+    "pixel_y",
+    "pitch_x_m",
+    "pitch_y_m",
+    "calibration_status",
+    "calibration_reprojection_error",
 )
 
 
@@ -43,14 +49,28 @@ def export_observations_csv(
         writer.writeheader()
         for frame_id, state in frames:
             for obj in state.objects:
-                writer.writerow(_csv_row(source_video_id, frame_id, state.timestamp_s, obj))
+                writer.writerow(
+                    _csv_row(
+                        source_video_id,
+                        frame_id,
+                        state.timestamp_s,
+                        obj,
+                        state.calibration,
+                    )
+                )
     return path
 
 
 def _csv_row(
-    source_video_id: str, frame_id: int, timestamp_s: float, obj: TrackedObject
+    source_video_id: str,
+    frame_id: int,
+    timestamp_s: float,
+    obj: TrackedObject,
+    calibration: CalibrationState,
 ) -> dict[str, str | int | float]:
     left, top, right, bottom = obj.xyxy
+    pixel = obj.pixel_position
+    pitch = obj.pitch_position_m if calibration.validated else None
     return {
         "source_video_id": source_video_id,
         "frame_id": frame_id,
@@ -63,6 +83,16 @@ def _csv_row(
         "bbox_y1": top,
         "bbox_x2": right,
         "bbox_y2": bottom,
+        "pixel_x": pixel[0] if pixel is not None else "",
+        "pixel_y": pixel[1] if pixel is not None else "",
+        "pitch_x_m": pitch[0] if pitch is not None else "",
+        "pitch_y_m": pitch[1] if pitch is not None else "",
+        "calibration_status": calibration.status.value,
+        "calibration_reprojection_error": (
+            calibration.reprojection_error
+            if calibration.reprojection_error is not None
+            else ""
+        ),
     }
 
 

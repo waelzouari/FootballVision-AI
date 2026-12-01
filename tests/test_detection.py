@@ -52,6 +52,28 @@ def test_filters_low_confidence_unknown_labels_and_invalid_boxes():
     assert detections[0].xyxy == (1.0, 1.0, 3.0, 3.0)
 
 
+def test_maps_football_specialist_labels_without_custom_configuration():
+    detector = YoloDetector(
+        predictor=FakePredictor(
+            [
+                RawPrediction("player", 0.9, (1, 2, 4, 6)),
+                RawPrediction("goalkeeper", 0.8, (3, 4, 5, 6)),
+                RawPrediction("ball", 0.7, (5, 5, 7, 7)),
+                RawPrediction("referee", 0.6, (8, 2, 10, 6)),
+            ]
+        )
+    )
+
+    detections = detector.detect(frame=None, timestamp_s=0.0)
+
+    assert [item.object_type for item in detections] == [
+        ObjectType.PLAYER,
+        ObjectType.PLAYER,
+        ObjectType.BALL,
+        ObjectType.REFEREE,
+    ]
+
+
 def test_missing_local_model_does_not_trigger_download():
     detector = YoloDetector(model_path="missing-local-weights.pt")
 

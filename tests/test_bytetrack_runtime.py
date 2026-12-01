@@ -45,3 +45,18 @@ def test_missing_runtime_raises_actionable_error():
 
     with pytest.raises(RuntimeError, match="Ultralytics"):
         ByteTrackPlayerTracker(backend_factory=unavailable).update((_player(),))
+
+
+def test_can_track_referees_separately():
+    backend = FakeBackend()
+    tracker = ByteTrackPlayerTracker(
+        backend_factory=lambda settings: backend,
+        object_type=ObjectType.REFEREE,
+    )
+    referee = Detection(ObjectType.REFEREE, (1, 1, 2, 2), 0.8, 1.0)
+
+    tracked = tracker.update((_player(), referee))
+
+    assert len(backend.received) == 1
+    assert tracked[0].object_type is ObjectType.REFEREE
+    assert tracked[0].xyxy == (1.0, 1.0, 2.0, 2.0)
